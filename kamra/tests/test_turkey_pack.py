@@ -98,6 +98,10 @@ class TestTurkeyPack(unittest.TestCase):
 			11000: "on bir bin", 100000: "yüz bin", 1234: "bin iki yüz otuz dört",
 			1000000: "bir milyon", 2001000: "iki milyon bin",
 			1000000000: "bir milyar",
+			# only a group of exactly one drops "bir": 101.001, 111.001 and a
+			# small million after a milyar are where num2words 0.5.14 goes wrong
+			101001: "yüz bir bin bir", 111001: "yüz on bir bin bir",
+			82008223918: "seksen iki milyar sekiz milyon iki yüz yirmi üç bin dokuz yüz on sekiz",
 		}
 		for n, words in cases.items():
 			with self.subTest(n=n):
