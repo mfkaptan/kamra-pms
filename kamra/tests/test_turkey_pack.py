@@ -72,7 +72,6 @@ class TestTurkeyPack(unittest.TestCase):
 		self.assertEqual(turkey.services_tax_rate("P"), 20.0)
 		self.assertEqual(localization.services_tax_rate(turkey, "P"), 20.0)
 		self.assertEqual(turkey.tax_rate_options("P"), [0, 1, 10, 20])
-		self.assertEqual(turkey.ALCOHOL_TAX_RATE, 20.0)
 
 	def test_invoice_context(self):
 		ctx = turkey.invoice_context(frappe._dict(name=None))

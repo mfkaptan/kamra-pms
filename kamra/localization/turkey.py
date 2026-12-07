@@ -67,7 +67,6 @@ import requests
 DEFAULT_VAT = Decimal("10")       # room nights
 FNB_VAT = Decimal("10")           # restaurant food and soft drinks
 STANDARD_VAT = Decimal("20")      # services, hall hire, weddings, alcohol
-ALCOHOL_TAX_RATE = 20.0           # read by core once it consults the pack
 
 DEFAULT_CURRENCY = "TRY"
 # foreign money guests bring most; Settings, Finance, Exchange rates can change it
