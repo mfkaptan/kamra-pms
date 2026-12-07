@@ -127,6 +127,9 @@ kamra_localization = {
 	"Germany": "kamra.localization.germany",
 	"Philippines": "kamra.localization.philippines",
 	"China": "kamra.localization.china",
+	# Frappe v16 names the country "Türkiye"; "Turkey" is kept for older sites
+	"Türkiye": "kamra.localization.turkey",
+	"Turkey": "kamra.localization.turkey",
 }
 
 # Served single-page app

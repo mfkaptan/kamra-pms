@@ -11081,6 +11081,70 @@ def t_philippines_pack():
 		frappe.clear_document_cache("Property", "EVAL Manila Hotel")
 
 
+@check("Turkey pack: 10% KDV rooms and F&B, 20% services, untaxed konaklama vergisi, lira")
+def t_turkey_pack():
+	from kamra.api import _apply_country_defaults
+	from kamra.localization import pack_for, supported_countries
+	from kamra.pricing import quote
+
+	sp = "turkey_pack_state"
+	frappe.db.savepoint(sp)
+	try:
+		values = {"property_name": "EVAL Lüleburgaz Hotel", "country": "Türkiye",
+		          "city": "Lüleburgaz", "rates_include_tax": 0, "room_levy_percent": 0}
+		_apply_country_defaults(values)
+		assert values["currency"] == "TRY", values
+		assert values["timezone"] == "Europe/Istanbul", values
+		assert values["gst_rate_low"] == 10, values
+		assert values["room_levy_label"] == "Konaklama Vergisi", values
+		# the levy's % stays the operator's to set
+		assert values["room_levy_percent"] == 0, values
+		prop = frappe.get_doc({"doctype": "Property", **values}).insert(ignore_permissions=True)
+		rt = frappe.get_doc({
+			"doctype": "Room Type", "property": prop.name,
+			"room_type_code": "STD", "room_type_name": "Standard",
+			"base_price": 1000, "base_occupancy": 2,
+			"adults_capacity": 2, "children_capacity": 1,
+		}).insert(ignore_permissions=True)
+		pack = pack_for(prop.name)
+		assert pack.__name__ == "kamra.localization.turkey", pack.__name__
+		countries = {row["country"] for row in supported_countries()}
+		assert {"Türkiye", "Turkey"} <= countries, countries
+		q = quote(prop.name, rt.name, "2031-06-01", "2031-06-02", 2, 0)
+		assert q["nightly"][0]["gst_rate"] == 10, q
+		assert round(q["tax_amount"], 2) == 100, q
+		assert round(q["amount_after_tax"], 2) == 1100, q
+		assert q["room_levy"] == 0, q
+		assert pack.fnb_tax_rate(prop.name) == 10.0
+		assert pack.services_tax_rate(prop.name) == 20.0
+		assert pack.tax_rate_options(prop.name) == [0, 1, 10, 20]
+		loc = pack.locale(prop)
+		assert (loc["currency"], loc["currency_symbol"], loc["locale"]) == ("TRY", "₺", "tr-TR"), loc
+		ctx = pack.invoice_context(prop)
+		assert (ctx["tax_label"], ctx["tax_id_label"]) == ("KDV", "VKN/TCKN"), ctx
+
+		# a configured konaklama vergisi sits outside the KDV base
+		frappe.db.set_value("Property", prop.name, {
+			"room_levy_basis": "Percent of room rate", "room_levy_percent": 1,
+			"room_levy_taxable": 0, "levy_room_only": 1})
+		frappe.clear_document_cache("Property", prop.name)
+		levied = quote(prop.name, rt.name, "2031-06-01", "2031-06-02", 2, 0)
+		assert levied["room_levy"] == 10 and levied["tax_amount"] == 100, levied
+		assert levied["amount_after_tax"] == 1110, levied
+		line = next(row for row in levied["line_items"] if row["component"] == "room_levy")
+		assert line["description"] == "Konaklama Vergisi" and line["tax_amount"] == 0, line
+
+		# prices quoted with KDV and levy included back out as net x 1.11
+		frappe.db.set_value("Property", prop.name, {"rates_include_tax": 1, "rates_include_levy": 1})
+		frappe.clear_document_cache("Property", prop.name)
+		gross = quote(prop.name, rt.name, "2031-06-01", "2031-06-02", 2, 0)
+		assert round(gross["amount_after_tax"], 2) == 1000, gross
+		assert round(gross["room_levy"], 2) == 9.01, gross
+	finally:
+		frappe.db.rollback(save_point=sp)
+		frappe.clear_document_cache("Property", "EVAL Lüleburgaz Hotel")
+
+
 @check("concurrency: a second booking, villa, OTA delivery, voucher, credit, till and stock count see what the first one wrote")
 def t_concurrency_guards():
 	from frappe.utils import add_days, nowdate
@@ -13310,7 +13374,7 @@ def execute():
 		           t370, t371, t372, t373, t374, t375, t376,
 		           t217, t260, t261, t262, t263, t264,
 		           t380, t381, t382, t383, t384, t536, t385, t386, t387, t_nicaragua_pack,
-		           t_philippines_pack, t_voucher_levy_bill,
+		           t_philippines_pack, t_turkey_pack, t_voucher_levy_bill,
 		           t_concurrency_guards, t_safe_deposit_race, t_service_account_scope,
 		           t_app_pairing, t_ai_guest_booking, t_ar_settle_idempotent, t_ar_settle_race,
 		           t_ar_balance_from_entries,
