@@ -1,44 +1,68 @@
-"""Türkiye: KDV, Turkish lira, konaklama vergisi label, TCMB exchange rates.
+"""Türkiye country pack.
 
-KDV (katma değer vergisi) has three rates: 1%, 10% and 20% (KDV Kanunu
-No. 3065, art. 28; general and reduced rates as set by Cumhurbaşkanı
-Kararı No. 7346 of 7 July 2023). A hotel splits them like this:
+Glossary (Turkish terms used in this pack, its tests and the desk):
+  KDV (katma değer vergisi)  value added tax. Rates 1%, 10% and 20%.
+  konaklama vergisi          accommodation tax: a % of the room price,
+                             charged on top of it and outside the KDV base
+  TL / ₺ / TRY               Türk lirası, the Turkish lira. 1 lira = 100 kuruş
+  kuruş                      the lira's hundredth
+  "Yalnız …"                 "only …": how a Turkish invoice spells out its
+                             total in words, e.g. "Yalnız yüz Türk Lirası"
+  fatura                     invoice
+  VKN                        vergi kimlik numarası: a company's 10-digit tax number
+  TCKN                       T.C. kimlik numarası: a citizen's 11-digit ID number,
+                             which doubles as a person's tax number
+  T.C. Kimlik Kartı          the Turkish national ID card
+  TCMB                       Türkiye Cumhuriyet Merkez Bankası, the central
+                             bank, which publishes the official daily rates
+  döviz alış / efektif alış  the bank buys foreign currency as a transfer
+                             (ForexBuying) or as cash (BanknoteBuying)
+  KVKK                       Kişisel Verilerin Korunması Kanunu, the data
+                             protection law (No. 6698), and the authority
+                             (Kurum) that enforces it
+  KBS                        Kimlik Bildirim Sistemi: the police / jandarma
+                             register hotels report their guests to
+  GİB                        Gelir İdaresi Başkanlığı, the revenue administration
+  e-Fatura / e-Arşiv         GİB's electronic invoices: business buyers /
+                             everyone else
 
-  - the room night comes from the Room Type's tax percent (default 10)
-  - restaurant food and non-alcoholic drinks use 10%
-  - laundry, spa, hall hire, wedding organisation and other services use 20%
-  - alcohol is 20%; mark the charge as alcohol and pick 20
+Tax rates the pack applies:
+  - room nights: the Room Type's tax percent, 10% when unset
+  - restaurant food and soft drinks: 10%
+  - laundry, spa, hall hire, wedding organisation and other services: 20%
+  - alcohol: 20%. Mark the charge as alcohol and pick 20
 
-Konaklama vergisi (the accommodation tax, Law No. 7194) is a separate
-levy on the room price, outside the KDV base. As with every Kamra pack,
-this one supplies only its label. The operator sets the levy itself under
-Settings: percent of room rate, "levy is taxed" off, "levy applies to room
-only" on. The percentage has changed more than once since 2023, so it is
-an operator setting and must be confirmed with the property's accountant.
+Konaklama vergisi (Law No. 7194). As with every Kamra pack, this one
+supplies only the levy's label. The operator sets the levy under Settings:
+percent of room rate, "levy is taxed" off, "levy applies to room only" on.
+The rate has changed more than once since 2023, so it is an operator
+setting. Confirm it with the property's accountant.
 
-Exchange rates come from the Central Bank (TCMB) daily bulletin. Which
-column a hotel books foreign cash at (ForexBuying or BanknoteBuying) is
-an accounting choice, so it is a site setting:
+Exchange rates come from the TCMB daily bulletin. Which column a hotel
+books foreign money at is an accounting choice, so it is a site setting:
 `bench --site <site> set-config kamra_tcmb_rate_field BanknoteBuying`
 (default ForexBuying).
 
-Out of scope for this first pack, and left to a follow-up that can use
-the existing hooks without changing the seam:
-  - e-Fatura / e-Arşiv (GİB, through a private integrator):
-    on_invoice_issued and friends are deliberately not implemented
-  - KBS (the police / jandarma guest register)
+Not in this pack yet. A follow-up can add them through the existing hooks
+without changing the seam:
+  - e-Fatura / e-Arşiv through a GİB integrator (on_invoice_issued and
+    the other invoice hooks are deliberately left out)
+  - KBS guest reporting
   - the monthly konaklama vergisi return and the Ministry of Culture and
     Tourism occupancy statistics
 
 Sources (checked 2026-12-07):
 - KDV Kanunu No. 3065, art. 28; Cumhurbaşkanı Kararı No. 7346 (RG 07.07.2023)
-- Law No. 7194 (Değerli Konut Vergisi ve konaklama vergisi), art. 1-8
+- Law No. 7194, art. 1-8 (konaklama vergisi)
 - TCMB daily rates: https://www.tcmb.gov.tr/kurlar/today.xml
 """
 
+import math
 from decimal import ROUND_HALF_UP, Decimal
+from xml.etree import ElementTree
 
 import frappe
+import requests
 
 DEFAULT_VAT = Decimal("10")       # room nights
 FNB_VAT = Decimal("10")           # restaurant food and soft drinks
@@ -201,9 +225,6 @@ def parse_tcmb(body: bytes, field: str) -> tuple[dict, str | None]:
 	today.xml. The bulletin quotes some currencies per 100 units (JPY):
 	the <Unit> element divides that out. A blank or non-numeric rate is
 	skipped (XDR has no banknote rate)."""
-	import math
-	from xml.etree import ElementTree
-
 	root = ElementTree.fromstring(body)
 	rates = {}
 	for cur in root.iter("Currency"):
@@ -225,8 +246,6 @@ def parse_tcmb(body: bytes, field: str) -> tuple[dict, str | None]:
 def market_rates(home: str) -> tuple[dict, str | None]:
 	"""Today's TCMB rates, lira per 1 foreign unit. The reply is untrusted:
 	size-capped, no redirects, and only finite positive numbers kept."""
-	import requests
-
 	try:
 		if (home or "").upper() != "TRY":
 			raise ValueError(f"TCMB quotes rates in TRY, not {home}")
