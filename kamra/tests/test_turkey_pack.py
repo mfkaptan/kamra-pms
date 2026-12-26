@@ -57,6 +57,9 @@ class TestTurkeyPack(unittest.TestCase):
 		self.assertFalse(localization.is_foreign_national(turkey, "TUR"))
 		self.assertTrue(localization.is_foreign_national(turkey, "German"))
 
+	def test_children_keep_their_id(self):
+		self.assertTrue(localization.minor_id_kept(turkey, "Turkish"))
+
 	def test_room_rate_defaults_to_ten(self):
 		for doc in (None, {}, {"tax_percent": None}, {"tax_percent": ""}):
 			with self.subTest(doc=doc):

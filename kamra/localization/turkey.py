@@ -73,6 +73,8 @@ DEFAULT_CURRENCY = "TRY"
 FX_CURRENCIES = ["EUR", "USD", "GBP"]
 DEFAULT_TIMEZONE = "Europe/Istanbul"
 DEFAULT_NATIONALITY = "Turkish"
+# KBS records everyone given a room, so a child keeps the ID number too
+MINOR_IDS = "all"
 # a passport or ID card MRZ names the country by this code
 HOME_COUNTRY_ISO3 = "TUR"
 # named in the guest privacy notice
