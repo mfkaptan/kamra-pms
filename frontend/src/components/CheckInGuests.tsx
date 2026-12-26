@@ -24,6 +24,7 @@ export interface GuestOccupant {
   row: string
   full_name: string
   age: number | null
+  date_of_birth?: string | null
   /** the age the guest gave online, for the desk to confirm */
   guest_stated_age?: number | null
   gender?: string | null
@@ -39,6 +40,7 @@ interface Draft {
   row?: string
   full_name: string
   age: string
+  date_of_birth: string
   gender: string
   nationality: string
   id_type: string
@@ -52,6 +54,7 @@ const draft = (o?: GuestOccupant): Draft => ({
   row: o?.row,
   full_name: o?.full_name ?? "",
   age: o?.age != null ? String(o.age) : "",
+  date_of_birth: o?.date_of_birth ?? "",
   gender: o?.gender ?? "",
   nationality: o?.nationality ?? "",
   id_type: o?.id_type ?? "",
@@ -125,6 +128,7 @@ export default function CheckInGuests({ reservation, guest, guestName, guestPhon
       reservation,
       occupants: named.map((d) => ({
         row: d.row, full_name: d.full_name.trim(), age: d.age === "" ? null : Number(d.age),
+        date_of_birth: d.date_of_birth,
         gender: d.gender, nationality: normalizeNationality(d.nationality), id_type: d.id_type, id_number: d.id_number,
       })),
     })
@@ -147,6 +151,7 @@ export default function CheckInGuests({ reservation, guest, guestName, guestPhon
     set(i, {
       full_name: r.full_name || rows[i].full_name,
       age: r.age != null ? String(r.age) : rows[i].age,
+      date_of_birth: r.date_of_birth ?? rows[i].date_of_birth,
       gender: r.gender ?? rows[i].gender,
       nationality: r.nationality ?? rows[i].nationality,
       id_type: r.id_type, id_number: r.id_number,
@@ -254,6 +259,11 @@ export default function CheckInGuests({ reservation, guest, guestName, guestPhon
               </p>
             ) : (
               <>
+                <label className="col-span-2 flex items-center gap-2 text-xs text-zinc-500">
+                  {t("Date of birth")}
+                  <input className={inputCls} type="date" value={d.date_of_birth}
+                    onChange={(e) => set(i, { date_of_birth: e.target.value })} />
+                </label>
                 <select className={inputCls} value={d.id_type} onChange={(e) => set(i, { id_type: e.target.value })}
                   aria-label={t("ID type")}>
                   <option value="">{t("ID type")}</option>

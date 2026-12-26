@@ -147,6 +147,10 @@ def _ids(res, guest) -> dict:
 	for o in res.get("occupants") or []:
 		# a blank age is stored as 0: it means not given, not a baby
 		age = o.age or None
+		born = o.get("date_of_birth")
+		if age is None and born:
+			from kamra.api import age_on
+			age = age_on(born, res.check_in_date)  # a baby: 0, not "not given"
 		minor = is_minor(pack, age)
 		adults_named += 0 if minor else 1
 		exempt = minor and not minor_id_kept(pack, o.nationality)
@@ -155,6 +159,7 @@ def _ids(res, guest) -> dict:
 			missing.append(o.full_name)
 		occupants.append({
 			"row": o.name, "full_name": o.full_name, "age": age,
+			"date_of_birth": str(born)[:10] if born else None,
 			"guest_stated_age": o.get("guest_stated_age") or None,
 			"gender": o.gender, "nationality": o.nationality, "id_type": o.id_type,
 			"id_number": _mask(o.id_number), "has_id": has, "exempt": exempt,

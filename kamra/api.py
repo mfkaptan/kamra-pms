@@ -1424,6 +1424,7 @@ def registration_card(reservation: str):
 		},
 		"occupants": [
 			{"row": o.name, "full_name": o.full_name, "age": o.age or None,
+			 "date_of_birth": _day(o.get("date_of_birth")),
 			 "guest_stated_age": o.get("guest_stated_age") or None,
 			 "gender": o.gender, "nationality": o.nationality,
 			 "id_type": o.id_type, "id_number": o.id_number,
@@ -3427,7 +3428,7 @@ def update_occupants(reservation: str, occupants):
 	               for o in (doc.get("occupants") or [])}
 	existing_photos = {o.name: o.get("photo")
 	                   for o in (doc.get("occupants") or [])}
-	carried = ("full_name", "age", "gender", "nationality", "id_type", "id_number", "phone")
+	carried = ("full_name", "age", "date_of_birth", "gender", "nationality", "id_type", "id_number", "phone")
 	existing_rows = {o.name: {k: o.get(k) for k in carried}
 	                 for o in (doc.get("occupants") or [])}
 	# who arrived (or left) when: kept for rows the client sends back without
@@ -3462,9 +3463,13 @@ def update_occupants(reservation: str, occupants):
 		if not (o.get("full_name") or "").strip():
 			continue
 		nationality = o.get("nationality") or default_nat
+		born = getdate(o["date_of_birth"]) if o.get("date_of_birth") else None
+		if born and born > getdate():
+			frappe.throw(_("Date of birth cannot be in the future."))
 		row = {
 			"full_name": o["full_name"].strip(),
 			"age": o.get("age") or None,
+			"date_of_birth": born,
 			"gender": o.get("gender") or "",
 			"nationality": nationality,
 			"id_type": o.get("id_type") or "",
@@ -3481,10 +3486,16 @@ def update_occupants(reservation: str, occupants):
 		row.update(_occupant_times(
 			o, existing_times.get(o.get("row"))
 			or times_by_name.get(row["full_name"].casefold()), in_house_now))
-		if is_minor(pack, row["age"]):
+		# the birth date settles the age, so a child is treated as one even when
+		# the desk typed no age (a baby's age is 0)
+		age = age_on(born, doc.check_in_date) if born else row["age"]
+		if born:
+			row["age"] = age
+		if is_minor(pack, age):
 			# a child's phone is never needed; ID only where the register asks
 			trim = {"phone": ""} if minor_id_kept(pack, nationality) else \
-			       {"phone": "", "id_type": "", "id_number": "", "id_file": None}
+			       {"phone": "", "date_of_birth": None, "id_type": "", "id_number": "",
+			        "id_file": None}
 			if any(row[k] for k in trim):
 				minors_trimmed += 1
 				if row["id_file"] and "id_file" in trim:
@@ -3506,6 +3517,7 @@ def update_occupants(reservation: str, occupants):
 	        "minors_trimmed": minors_trimmed,
 	        "rows": [
 	            {"row": o.name, "full_name": o.full_name, "age": o.age or None,
+	             "date_of_birth": _day(o.get("date_of_birth")),
 	             "gender": o.gender, "nationality": o.nationality,
 	             "id_type": o.id_type, "id_number": o.id_number,
 	             "phone": o.phone, "id_file": o.get("id_file"),
@@ -3517,6 +3529,16 @@ def update_occupants(reservation: str, occupants):
 
 def _dt(v) -> str | None:
 	return str(v)[:19] if v else None
+
+
+def _day(v) -> str | None:
+	return str(v)[:10] if v else None
+
+
+def age_on(born, day) -> int:
+	"""Completed years on `day`."""
+	born, day = getdate(born), getdate(day)
+	return max(0, day.year - born.year - ((day.month, day.day) < (born.month, born.day)))
 
 
 def _occupant_times(o: dict, existing, in_house_now) -> dict:

@@ -20,6 +20,7 @@ interface Occupant {
   id_file?: string | null
   full_name: string
   age: number | null
+  date_of_birth?: string | null
   gender: string | null
   nationality: string | null
   id_type: string | null
@@ -123,7 +124,7 @@ const STATUS_TONE: Record<string, string> = {
 }
 
 const emptyOccupant = (): Occupant => ({
-  full_name: "", age: null, gender: "", nationality: locale().default_nationality,
+  full_name: "", age: null, date_of_birth: "", gender: "", nationality: locale().default_nationality,
   id_type: "", id_number: "", phone: "",
 })
 
@@ -224,6 +225,16 @@ function OccupantsEditor(props: {
                 set(i, { age: e.target.value === "" ? null : Number(e.target.value) })
               }
             />
+            {!noMinorId(o) && (
+              <input
+                className={`${editInputCls} w-40`}
+                type="date"
+                aria-label={translate("Date of birth")}
+                title={translate("Date of birth")}
+                value={o.date_of_birth ?? ""}
+                onChange={(e) => set(i, { date_of_birth: e.target.value })}
+              />
+            )}
             <select
               className={editInputCls}
               value={o.gender ?? ""}
