@@ -106,7 +106,7 @@ def erase_guest(guest: str, reason: str = "request") -> dict:
 		frappe.db.set_value("Reservation", r, {k: v for k, v in changes.items() if res.meta.has_field(k)},
 		                    update_modified=False)
 		for o in res.get("occupants") or []:
-			oc = {"id_number": _mask(o.id_number), "phone": ""}
+			oc = {"id_number": _mask(o.id_number), "phone": "", "date_of_birth": None}
 			if o.get("id_file"):
 				counts["files"] += _delete_files("Reservation", r, url=o.id_file)
 				oc["id_file"] = None
